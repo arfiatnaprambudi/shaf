@@ -566,7 +566,20 @@ function moveInd(){
 /* render */
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rp=n=>'Rp'+(Number(String(n).replace(/\D/g,''))||0).toLocaleString('id-ID');
-function hijri(d){try{return new Intl.DateTimeFormat('id-ID-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'}).format(new Date(d.getTime()+(+S.hijriAdj||0)*864e5)).replace(/\s?(AH|H)$/,'')+' H'}catch(e){return''}}
+const HM=['Muharram','Safar','Rabiulawal','Rabiulakhir','Jumadilawal','Jumadilakhir','Rajab','Syakban','Ramadan','Syawal','Zulkaidah','Zulhijah'];
+/* Tanggal Hijriah: angka dari kalender Umm al-Qura bawaan browser, nama bulan dari kita sendiri.
+   WebView TV sering membawa data bahasa yang terpangkas (bulan jadi "Juni", era "SM"), jadi nama bulannya tidak dipercaya.
+   Bila kalender islami tidak tersedia sama sekali, pakai hitungan tabular. */
+function hijri(d){
+  const t=new Date(d.getTime()+(+S.hijriAdj||0)*864e5);let y,m,dd;
+  try{const f=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{day:'numeric',month:'numeric',year:'numeric'});
+    if(/islamic/.test(f.resolvedOptions().calendar)){const p={};f.formatToParts(t).forEach(x=>p[x.type]=parseInt(x.value,10));y=p.year;m=p.month;dd=p.day}}catch(e){}
+  if(!(y>1400&&m>=1&&m<=12&&dd>=1)){
+    const jd=Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())/864e5+2440588,F=Math.floor;
+    let l=jd-1948440+10632;const n=F((l-1)/10631);l=l-10631*n+354;
+    const j=F((10985-l)/5316)*F(50*l/17719)+F(l/5670)*F(43*l/15238);
+    l=l-F((30-j)/15)*F(17719*j/50)-F(j/16)*F(15238*j/43)+29;m=F(24*l/709);dd=l-F(709*m/24);y=30*n+j-30}
+  return dd+' '+HM[m-1]+' '+y+' H'}
 function setMode(d){const T=calc(d),m=mins(d);const mode=S.theme==='auto'?(m>=T.terbit&&m<T.maghrib?'light':'dark'):S.theme;$('#stage').dataset.mode=mode}
 function minuteRender(d){
   setMode(d);
@@ -669,7 +682,7 @@ function sceneTick(d){
   $('#rainL').style.opacity=(wk==='hujan'||wk==='badai')?.7:0;$('#hazeL').style.opacity=wk==='kabut'?1:0;
 }
 function evTick(){
-  const ev=S.events;if(!ev.length){$('#evCard').style.display='none';return}
+  const ev=S.events;$('#evCard').style.display=ev.length?'':'none';if(!ev.length)return;
   evI%=ev.length;const e=ev[evI],c=catC(e.c);
   const th=$('#evThumb'),p=posterOf(e,evI);th.style.backgroundImage=p?`url(${p})`:'none';th.innerHTML=thumbHTML(e,evI);$('#evCat').textContent='Acara berikutnya';$('#evN').textContent=(evI+1)+' dari '+ev.length;
   $('#evT').textContent=e.j;$('#evW').textContent=[e.d,e.w].filter(Boolean).join(' · ');
