@@ -1,88 +1,88 @@
-# Shaf
+<img src="brand/header.png" alt="Shaf, layar jadwal sholat untuk TV masjid">
 
-Layar jadwal sholat untuk TV masjid. Diatur dari HP pengurus lewat Wi-Fi masjid, tanpa server, tanpa akun, tanpa internet.
+Ubah TV masjid jadi layar jadwal sholat yang indah. Diatur dari HP pengurus, tanpa langganan, tanpa akun, tanpa internet.
 
-- Jam besar di atas pemandangan masjid yang berganti sesuai waktu (pagi, senja, malam)
-- Hitung mundur azan dan iqamah, layar khusus saat sholat dan khutbah Jumat
-- Papan pengumuman kajian dan kegiatan, lengkap dengan poster
-- Teks berjalan berisi ayat dan hadits pilihan pengurus
-- Waktu sholat dihitung di perangkat (kriteria Kemenag RI atau Muhammadiyah), bisa dikoreksi per menit
+<img src="docs/preview/tv-jam.jpg" alt="Layar utama Shaf: jam besar di atas foto masjid malam hari, jadwal lima waktu, acara berikutnya, dan teks berjalan">
 
-## Cara kerjanya
+| Menjelang azan | Papan pengumuman |
+|---|---|
+| <img src="docs/preview/tv-pre.jpg" alt="Hitung mundur menuju azan Subuh"> | <img src="docs/preview/tv-board.jpg" alt="Papan pengumuman berisi kajian dan kegiatan"> |
+| **Menunggu iqamah** | **Atur dari HP** |
+| <img src="docs/preview/tv-iqamah.jpg" alt="Hitung mundur iqamah"> | <img src="docs/preview/tv-qr.jpg" alt="QR untuk menyambungkan HP"> |
 
-```
-TV box Android ──► aplikasi Shaf ──► server mini di port 8080
-                                       ├─ /        layar TV
-                                       └─ /atur/   editor di HP
-HP pengurus (Wi-Fi yang sama) ──► pindai QR ──► http://IP-TV:8080/atur/
-```
+<img src="docs/preview/hp.png" alt="Pengaturan di HP: jadwal iqamah, daftar acara, dan tampilan">
 
-1. Tahan tombol **OK** di remote selama 3 detik. QR muncul di TV selama 60 detik
-2. Pindai dengan kamera HP. Pertama kali: isi nama masjid, pilih kota, buat PIN
-3. Setiap perubahan tersimpan otomatis dan tampil di TV dalam 3 detik
+## Yang dibutuhkan
 
-Tombol remote lain: **OK** sebentar saat layar sholat untuk mengintip jadwal, **Back** untuk menutup QR.
+- TV dengan **Android TV** atau **TV box Android** (misalnya Mi Box, Google TV Streamer, atau TV box Android lain)
+- **Wi-Fi masjid**. Internet tidak wajib
+- **HP pengurus** yang tersambung ke Wi-Fi yang sama
+- **Flashdisk** untuk memindahkan aplikasi
 
-## Struktur
+## Pasang dalam 3 langkah
 
-```
-web/            layar TV (index.html) dan editor HP (atur/)
-web/assets/     gambar pemandangan, font Inter, pembuat QR
-dev/server.js   server tiruan untuk dicoba di laptop (Node, tanpa dependensi)
-android/        proyek Android TV (Kotlin, WebView + NanoHTTPD)
-```
+### 1. Unduh aplikasinya
 
-Data hanya ada di penyimpanan TV box. PIN disimpan sebagai hash.
+**[⬇ Unduh Shaf.apk](https://github.com/arfiatnaprambudi/shaf/releases/latest/download/Shaf.apk)**
 
-## Mencoba di laptop
+Simpan file itu ke flashdisk.
 
-Butuh Node 18 atau lebih baru.
+### 2. Pasang di TV
 
-```
-node dev/server.js
-```
+1. Colokkan flashdisk ke TV atau TV box
+2. Buka aplikasi pengelola file di TV. Kalau belum ada, pasang **File Commander** atau **X-plore** dari Play Store
+3. Pilih **Shaf.apk**, lalu **Pasang**
+4. Kalau TV bertanya soal "sumber tidak dikenal", pilih **Izinkan**, lalu ulangi langkah 3
+5. Buka **Shaf** dari daftar aplikasi TV
 
-- Layar TV: http://localhost:8080
-- Tahan Enter 3 detik untuk memunculkan QR, lalu pindai dari HP yang satu Wi-Fi dengan laptop
-- `?panel=1` memunculkan panel uji, misalnya http://localhost:8080/?panel=1
+Layar jadwal langsung tampil.
 
-## Membuat APK
+### 3. Atur dari HP
 
-1. Pasang [Android Studio](https://developer.android.com/studio) (Mac atau Windows)
-2. **File › Open**, pilih folder `android/`. Biarkan Android Studio mengunduh Gradle dan SDK, lalu terima tawaran membuat Gradle wrapper bila muncul
-3. **Build › Build App Bundle(s) / APK(s) › Build APK(s)**
-4. Hasilnya ada di `android/app/build/outputs/apk/debug/app-debug.apk`
+1. **Tahan tombol OK** di remote selama 3 detik. QR muncul di TV
+2. Buka kamera HP, arahkan ke QR, lalu ketuk tautan yang muncul
+3. Isi nama masjid, pilih kota, lalu buat **PIN pengurus** 4 angka
 
-Folder `web/` otomatis disalin ke dalam APK saat build, jadi cukup ubah file di `web/` lalu build ulang.
+Selesai. Setiap perubahan dari HP muncul di TV dalam beberapa detik. Lain kali, cukup tahan OK, pindai, dan masukkan PIN.
 
-Untuk dibagikan ke masjid lain, buat versi rilis yang ditandatangani: **Build › Generate Signed App Bundle / APK**.
+## Yang bisa diatur dari HP
 
-## Memasang di TV
+- **Jadwal**: jeda azan ke iqamah, kriteria Kemenag atau Muhammadiyah, koreksi menit per waktu sholat
+- **Acara**: kajian dan kegiatan, lengkap dengan foto poster
+- **Renungan**: ayat dan hadits yang berjalan di bawah layar
+- **Tampilan**: suasana siang atau malam, cuaca, mode hemat untuk TV box lama, dan tombol uji untuk melihat tampilan azan atau iqamah di TV
 
-Cara paling mudah:
+## Tombol remote
 
-1. Salin APK ke flashdisk, colokkan ke TV box
-2. Buka dengan aplikasi file manager (misalnya X-plore), izinkan "pasang dari sumber tidak dikenal"
-3. Shaf muncul di baris aplikasi TV
+| Tombol | Fungsi |
+|---|---|
+| Tahan **OK** 3 detik | Munculkan QR untuk mengatur dari HP |
+| Tekan **OK** saat sholat | Lihat jadwal sebentar |
+| **Kembali** | Tutup QR |
 
-Alternatif tanpa flashdisk: aplikasi **Send Files to TV** di HP dan TV, atau `adb install app-debug.apk` lewat Wi-Fi bila mode pengembang sudah aktif.
+## Kalau ada kendala
 
-## Hal yang perlu dicek di lokasi
+**QR sudah dipindai, tapi halaman di HP tidak terbuka**
+Pastikan HP tersambung ke Wi-Fi masjid yang sama dengan TV, bukan memakai data seluler. Kalau tetap tidak bisa, Wi-Fi tersebut mungkin memblokir sambungan antarperangkat (sering terjadi pada Wi-Fi tamu). Minta bantuan yang mengurus router untuk mematikan *client isolation*.
 
-- **Wi-Fi memblokir antarperangkat.** Sebagian router (terutama Wi-Fi tamu) memakai *client isolation*, sehingga HP tidak bisa membuka alamat TV. Gejalanya: QR terpindai tapi halaman tidak terbuka. Matikan isolasi di pengaturan router, atau sambungkan HP ke jaringan utama
-- **IP TV berubah.** Kalau router memberi IP baru, cukup panggil QR lagi. Agar tetap, atur *DHCP reservation* untuk TV box di router
-- **Menyala sendiri setelah listrik padam.** Shaf mencoba terbuka otomatis setelah boot. Di Android 10 ke atas sebagian TV box membatasi ini. Jika tidak terbuka sendiri, jadikan Shaf aplikasi peluncur bawaan atau pakai aplikasi peluncur otomatis seperti "Launch on Boot"
-- **Cuaca** memakai Open-Meteo dan butuh internet. Tanpa internet, layar tetap berjalan tanpa ikon cuaca. Bisa dimatikan dari menu Tampilan
+**Lupa PIN**
+Buka Pengaturan TV, pilih Aplikasi, Shaf, lalu Hapus data. Setelah itu atur ulang dari langkah 3. Daftar acara dan pengaturan ikut terhapus.
 
-## Catatan konten
+**Shaf tidak terbuka sendiri setelah listrik padam**
+Sebagian TV box membatasi aplikasi yang terbuka otomatis. Pasang aplikasi **Launch on Boot** dari Play Store dan pilih Shaf.
 
-- Teks ayat dan hadits bawaan perlu diperiksa ustaz atau pengurus sebelum dipakai. Gunakan terjemahan resmi Kemenag untuk ayat, dan sertakan perawi untuk hadits
-- Gambar pemandangan masih hasil generatif berukuran 1024 px dan mirip masjid yang sudah ada. Untuk rilis publik sebaiknya diganti dengan gambar masjid rancangan sendiri, idealnya bernuansa Nusantara, beresolusi 1920 px atau lebih
-- Waktu sholat sebaiknya dicocokkan sekali dengan jadwal resmi kota setempat, lalu disesuaikan dengan koreksi menit
+**Jadwal selisih satu atau dua menit dengan jadwal resmi**
+Buka menu Jadwal di HP, pilih Lanjutan, lalu geser koreksi menit pada waktu yang selisih.
 
-## Lisensi pihak ketiga
+## Sebelum dipakai
 
-- Inter oleh Rasmus Andersson, SIL Open Font License 1.1 (`web/assets/fonts/LICENSE-Inter.txt`)
-- qrcode-generator oleh Kazuhiko Arase, MIT
-- NanoHTTPD, BSD 3-Clause
-- Data cuaca dari Open-Meteo, CC BY 4.0
+- Minta ustaz atau pengurus memeriksa teks ayat dan hadits bawaan di menu Renungan
+- Cocokkan jadwal sekali dengan jadwal resmi kota setempat
+
+## Gratis dan terbuka
+
+Shaf gratis untuk semua masjid. Data hanya tersimpan di TV masjid dan tidak dikirim ke mana pun.
+
+Ingin mengubah kodenya? Baca [catatan pengembang](docs/PENGEMBANG.md).
+
+<sub>Memakai font Inter (SIL OFL 1.1), qrcode-generator (MIT), NanoHTTPD (BSD 3-Clause), dan data cuaca Open-Meteo (CC BY 4.0).</sub>
