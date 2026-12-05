@@ -9,7 +9,7 @@ const crypto = require('crypto');
 
 const PORT = +process.env.PORT || 8080;
 const WEB = path.join(__dirname, '..', 'web');
-const DATA = path.join(__dirname, 'data');
+const DATA = process.env.SHAF_DATA || path.join(__dirname, 'data');
 const FILE = path.join(DATA, 'state.json');
 fs.mkdirSync(DATA, { recursive: true });
 
