@@ -755,7 +755,7 @@ function evTick(){
   if(PRE.on)return;const ev=S.events;$('#evCard').style.display=ev.length?'':'none';if(!ev.length)return;
   evI%=ev.length;const e=ev[evI],c=catC(e.c);
   const th=$('#evThumb'),p=posterOf(e,evI);th.style.backgroundImage=p?`url(${p})`:'none';th.innerHTML=thumbHTML(e,evI);$('#evCat').textContent='Acara berikutnya';$('#evN').textContent=(evI+1)+' dari '+ev.length;
-  $('#evT').textContent=e.j;$('#evW').textContent=[e.d,e.w].filter(Boolean).join(' · ');
+  $('#evT').textContent=e.j;$('#evW').innerHTML=[e.d,e.w].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('');
 }
 
 
@@ -1099,8 +1099,13 @@ setInterval(()=>{iIdx++;showInfo()},10000);
 #ov.sholat #tnS,#ov.khutbah #tnS{color:rgba(255,255,255,.34)}
 .low #ov{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(10,12,18,.94)!important}
 
+/* kartu acara: tanggal dan jam di baris sendiri, tidak terpotong; kartu tumbuh ke atas agar tidak menimpa jadwal */
+.scene #evCard{top:auto!important;bottom:310px}
+#evCard #evT{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#evCard #evW{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35}
+#evCard #evW span{display:block}#evCard #evW span+span{color:rgba(255,255,255,.62)}
 /* menjelang azan: kartu kanan jadi tuntunan */
-.scene #evCard.tip{align-items:flex-start;top:auto;bottom:310px}
+.scene #evCard.tip{align-items:flex-start}
 #evCard .tpI{flex:none;width:88px;height:88px;border-radius:24px;background:rgba(242,165,74,.18);color:#f2a54a;display:flex;align-items:center;justify-content:center}
 #evCard .tpI svg{width:44px;height:44px}
 #evCard .tpT{font-family:var(--disp);font-size:32px;font-weight:600;letter-spacing:-.3px;line-height:1.15;margin-top:10px;color:#fff}
