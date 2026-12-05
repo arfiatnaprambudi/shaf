@@ -65,7 +65,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 860px;gap:48px;padding:24p
     <div id="scene" aria-hidden="true"><div class="lyr" data-k="day"></div><div class="lyr" data-k="dusk"></div><div class="lyr" data-k="night"></div><div id="skyW"><div class="lyr drift" data-k="day"></div><div class="lyr drift" data-k="dusk"></div><div class="lyr drift" data-k="night"></div></div></div>
     <div id="clock" class="num"><span id="cMain"></span><small id="cSec"></small></div>
     <div id="fgL" aria-hidden="true"><div class="lyr" data-k="day"></div><div class="lyr" data-k="dusk"></div><div class="lyr" data-k="night"></div></div>
-    <div id="rainL" aria-hidden="true"></div><div id="hazeL" aria-hidden="true"></div>
+    <canvas id="rainL" width="1920" height="1080" aria-hidden="true"></canvas><div id="flash" aria-hidden="true"></div><div id="hazeL" aria-hidden="true"></div>
     <aside id="evCard" class="gls"><div id="evThumb"></div><div class="evBody"><div class="evTop"><span id="evCat"></span><span id="evN"></span></div><div id="evT"></div><div id="evW"></div></div></aside>
     <div id="nxBox"><div class="nextL">Menuju <b id="nxName">—</b> <span id="nxAt" class="num"></span></div>
     <div id="cd" class="num">--:--:--</div></div>
@@ -114,7 +114,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 860px;gap:48px;padding:24p
 #ov.sholat #ovA,#ov.khutbah #ovA,#ov.sholat #ovC,#ov.khutbah #ovC{color:#6f685f}
 #ov.sholat #ovB,#ov.khutbah #ovB{font-size:120px}
 </style>
-<div id="board" aria-live="polite"><div class="bHead"><span>Papan pengumuman</span><span id="bDots"></span></div><div id="bFeat"></div><div id="bNotes"></div><div id="bProg"><i></i></div></div>
+<div id="board" aria-live="polite"><div id="bTrack"></div><div id="bProg"><i></i></div></div>
 <style>
 /* papan pengumuman: poster utama + kartu tertempel, muncul berkala */
 #board{position:absolute;inset:0;z-index:4;opacity:0;visibility:hidden;transition:opacity .9s var(--ease),visibility 0s .9s;background:color-mix(in srgb,var(--bg) 58%,transparent);-webkit-backdrop-filter:blur(26px) saturate(140%);backdrop-filter:blur(26px) saturate(140%)}
@@ -167,7 +167,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 860px;gap:48px;padding:24p
 #pair .pu{font-size:22px;color:rgba(255,255,255,.7);margin-top:8px}#pair .pu b{font-weight:600;color:#fff}
 .pFootN{position:absolute;bottom:72px;margin:0;font-size:24px;color:rgba(255,255,255,.8)}
 </style>
-<div id="ov"><div id="ovIn"><div id="ovA"></div><div id="ovB" class="num"></div><svg id="shaf" viewBox="-50 0 1100 200" aria-hidden="true"></svg><div id="ovC"></div><div id="ovD"></div></div><div id="prog"><i></i></div></div>
+<div id="ov"><div id="fx"><div id="ovA"></div><div id="ovB" class="num"></div><div id="prog"><i></i></div><div id="ovC"></div></div>
+<aside id="tn"><div id="tnBox"><div id="tnHead"><span id="tnI"></span><span id="tnK"></span></div><div id="tnT"></div><div id="tnAr" lang="ar" dir="rtl"></div><div id="tnX"></div><div id="tnS"></div><div id="tnN"></div></div><div id="tnDots"></div></aside></div>
 <style>
 /* motion layer: angka bergulir, langit mengalir, sorotan bergeser, adegan masuk perlahan */
 #clock{display:flex;align-items:flex-end;line-height:1}
@@ -588,7 +589,7 @@ function minuteRender(d){
   $('#dM').textContent=d.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   $('#dH').textContent=hijri(d);
   const T=calc(d),m=mins(d),n=next(d);
-  $('#cells').innerHTML=ROW.map(k=>{const on=n.k===k,cls=on?'next':(T[k]<=m?'past':'');return`<div class="pt ${cls}"><div class="n"><span class="dot"></span>${esc(label(d,k))}</div><div class="t num">${hm(T[k])}</div></div>`}).join('');
+  const _s=status(d),hk=_s.mode!=='normal'?_s.k:n.k;$('#cells').innerHTML=ROW.map(k=>{const on=hk===k,cls=on?'next':(T[k]<=m?'past':'');return`<div class="pt ${cls}"><div class="n"><span class="dot"></span>${esc(label(d,k))}</div><div class="t num">${hm(T[k])}</div></div>`}).join('');
   requestAnimationFrame(moveInd);
   drawSky(d);
 }
@@ -619,28 +620,80 @@ function tick(){
   updSun(d);
   sceneTick(d);
   if(typeof boardTick==='function')boardTick(d,st);
+  $('#stage').dataset.st=st.mode;
   if(st.mode==='normal')ov.classList.remove('on');else{ov.className=st.mode+' on'}
-  if(st.mode==='iqamah'){const tot=(Math.max(3,+S.iq[st.k])-2)*60,left=(st.end-m)*60;$('#prog i').style.transform=`scaleX(${Math.max(0,Math.min(1,left/tot)).toFixed(4)})`}
-  const set=(a,b,c)=>{$('#ovA').innerHTML=a;roll($('#ovB'),b);$('#ovC').textContent=c};
-  const clk=pad(d.getHours())+'.'+pad(d.getMinutes());
-  if(st.mode==='adzan')set('<span class="dot"></span>Telah masuk waktu',label(d,st.k),'Jawablah azan dan bersiap untuk sholat berjamaah');
-  if(st.mode==='iqamah'){const s=Math.max(0,Math.ceil((st.end-m)*60)),tot=(Math.max(3,+S.iq[st.k])-2)*60;set('Iqamah '+esc(label(d,st.k))+' dalam',pad(Math.floor(s/60))+':'+pad(s%60),'Luruskan dan rapatkan shaf');$('#ovD').textContent='Nonaktifkan nada dering ponsel · perbanyak doa sambil menunggu';drawShaf(Math.max(0,Math.min(1,1-s/tot)))}
-  if(st.mode==='sholat'){set('',clk,'Sholat '+label(d,st.k)+' sedang berlangsung');$('#ovD').textContent='Tekan OK di remote untuk melihat jadwal'}
-  if(st.mode==='khutbah'){set('',clk,'Khutbah Jumat sedang berlangsung. Mohon tidak berbicara');$('#ovD').textContent='Tekan OK di remote untuk melihat jadwal'}
+  preTip(st,n,m);
+  if(st.mode==='normal')return;
+  const A=$('#ovA'),C=$('#ovC'),Bn=$('#ovB');
+  if(st.mode==='adzan'){A.textContent='Telah masuk waktu';roll(Bn,label(d,st.k));C.textContent='pukul '+hm(calc(d)[st.k]);tnShow('adzan',st.k)}
+  if(st.mode==='iqamah'){const s=Math.max(0,Math.ceil((st.end-m)*60)),tot=(Math.max(3,+S.iq[st.k])-2)*60;
+    A.textContent='Iqamah '+label(d,st.k);roll(Bn,pad(Math.floor(s/60))+':'+pad(s%60));C.textContent='pukul '+hm(st.end);
+    $('#prog i').style.transform=`scaleX(${Math.max(0,Math.min(1,1-s/tot)).toFixed(4)})`;tnShow(s<=60?'shaf':'iqamah',st.k)}
+  if(st.mode==='sholat'){A.textContent='Sholat '+label(d,st.k);Bn.textContent='Sedang berlangsung';C.textContent=pad(d.getHours())+'.'+pad(d.getMinutes());tnShow('sholat',st.k)}
+  if(st.mode==='khutbah'){A.textContent='Jumat';Bn.textContent='Khutbah berlangsung';C.textContent=pad(d.getHours())+'.'+pad(d.getMinutes());tnShow('khutbah',st.k)}
 }
 
 
-/* shaf: 4 baris jamaah dilihat dari atas, makin dekat iqamah makin lurus dan rapat */
-const SH={rows:4,cols:22,seed:[]};
-(()=>{let r=11;const rnd=()=>(r=(r*9301+49297)%233280)/233280;for(let i=0;i<SH.rows*SH.cols;i++)SH.seed.push([rnd()-.5,rnd()-.5,rnd()])})();
-function drawShaf(p){
-  const svg=$('#shaf');
-  if(!svg.childElementCount){let h='<line x1="40" x2="960" y1="12" y2="12" stroke="currentColor" stroke-opacity=".25" stroke-width="2"/>';for(let i=0;i<SH.rows*SH.cols;i++)h+='<circle r="13" cx="0" cy="0"/>';svg.innerHTML=h}
-  const e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2,cs=svg.querySelectorAll('circle');
-  cs.forEach((c,i)=>{const row=Math.floor(i/SH.cols),col=i%SH.cols,[jx,jy,on]=SH.seed[i];
-    x=500+(col-(SH.cols-1)/2)*36*(1+.3*(1-e))+jx*30*(1-e),y=46+row*42+jy*26*(1-e);
-    c.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
-    c.style.fill=e>.98?'var(--sun)':'var(--sec)';c.style.opacity=on<.3+.7*e?.9:.18});
+/* ===== Tuntunan: amalan yang relevan dengan saat ini, beserta dalilnya =====
+   Teks perlu diperiksa ustaz atau pengurus sebelum dipakai. Terjemahan ringkas, bukan kutipan kata per kata. */
+const IC={
+  drop:'<path d="M12 2.7s6 6.3 6 10.8a6 6 0 0 1-12 0C6 9 12 2.7 12 2.7z"/>',
+  rows:'<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="7" cy="7" r=".6"/><circle cx="12" cy="7" r=".6"/><circle cx="17" cy="7" r=".6"/>',
+  azan:'<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>',
+  moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  spark:'<path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3Z"/>',
+  sun:'<path d="M12 2v6"/><path d="m4.9 10.9 1.4 1.4"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.1 10.9-1.4 1.4"/><path d="M22 22H2"/><path d="m8 6 4-4 4 4"/><path d="M16 18a4 4 0 0 0-8 0"/>',
+  enter:'<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/>',
+  walk:'<path d="M4 16v-2.4C4 11.5 3 10.5 3 8c0-2.7 1.5-6 4.5-6C9.4 2 10 3.8 10 5.5c0 3.1-2 5.7-2 8.7V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.4c0-2.1 1-3.1 1-5.6 0-2.7-1.5-6-4.5-6C14.6 6 14 7.8 14 9.5c0 3.1 2 5.7 2 8.7V20a2 2 0 1 0 4 0Z"/>',
+  hand:'<path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/>',
+  bell:'<path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H3s3-2 3-9a4.7 4.7 0 0 1 .3-1.7"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/><path d="m2 2 20 20"/>',
+  mute:'<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>'};
+const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]||IC.spark}</svg>`;
+const TN={
+  pre:[
+    {i:'drop',t:'Bersiap dengan wudhu',x:'Siapa yang berwudhu dan menyempurnakan wudhunya, dosa-dosanya keluar dari tubuhnya hingga keluar dari bawah kuku-kukunya.',s:'HR. Muslim no. 245'},
+    {i:'rows',t:'Isi shaf terdepan',x:'Seandainya manusia mengetahui keutamaan azan dan shaf pertama, lalu tidak bisa mendapatkannya kecuali dengan berundi, niscaya mereka akan berundi.',s:'HR. Bukhari no. 615 dan Muslim no. 437'}],
+  adzan:[
+    {i:'azan',t:'Jawablah azan',x:'Apabila kalian mendengar azan, ucapkanlah seperti yang diucapkan muazin.',s:'HR. Bukhari no. 611 dan Muslim no. 383'},
+    {i:'moon',t:'Doa setelah azan',ar:'اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ، وَالصَّلَاةِ الْقَائِمَةِ، آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ، وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ',x:'Ya Allah, Tuhan pemilik seruan yang sempurna ini dan sholat yang akan didirikan, berikanlah kepada Muhammad al-wasilah dan keutamaan, dan bangkitkanlah beliau pada kedudukan terpuji yang Engkau janjikan.',s:'HR. Bukhari no. 614'}],
+  iqamah:[
+    {i:'moon',t:'Waktu doa yang tidak ditolak',x:'Doa di antara azan dan iqamah tidak akan ditolak.',s:'HR. Abu Dawud no. 521 dan at-Tirmidzi no. 212'},
+    {i:'sun',only:'subuh',t:'Dua rakaat sebelum Subuh',x:'Dua rakaat sebelum Subuh lebih baik daripada dunia dan seisinya.',s:'HR. Muslim no. 725'},
+    {i:'spark',not:'subuh',t:'Sholat sunnah sebelum fardu',x:'Di antara setiap dua azan, yaitu azan dan iqamah, ada sholat bagi yang menghendaki.',s:'HR. Bukhari no. 624 dan Muslim no. 838'},
+    {i:'enter',t:'Baru masuk masjid?',x:'Jika salah seorang di antara kalian masuk masjid, hendaklah ia sholat dua rakaat sebelum duduk.',s:'HR. Bukhari no. 444 dan Muslim no. 714'}],
+  shaf:[
+    {i:'rows',t:'Luruskan dan rapatkan shaf',x:'Luruskan shaf kalian, karena meluruskan shaf termasuk kesempurnaan sholat.',s:'HR. Bukhari no. 723 dan Muslim no. 433',n:'Matikan nada dering ponsel'}],
+  sholat:[
+    {i:'walk',t:'Datang terlambat?',x:'Berjalanlah menuju sholat dengan tenang, tidak tergesa-gesa. Rakaat yang kalian dapati, ikutilah. Yang tertinggal, sempurnakanlah.',s:'HR. Bukhari no. 636 dan Muslim no. 602'},
+    {i:'hand',t:'Jangan lewat di depan orang sholat',x:'Seandainya orang yang lewat di depan orang yang sholat mengetahui dosanya, berdiri menunggu empat puluh lebih baik baginya daripada lewat di depannya.',s:'HR. Bukhari no. 510 dan Muslim no. 507'},
+    {i:'bell',t:'Jaga kekhusyukan',x:'Sungguh beruntung orang-orang mukmin, yaitu orang yang khusyuk dalam salatnya.',s:"QS. Al-Mu'minun: 1–2",n:'Pastikan ponsel dalam mode senyap'}],
+  khutbah:[
+    {i:'mute',t:'Diam dan dengarkan khutbah',x:'Jika engkau berkata kepada temanmu "diamlah" pada hari Jumat ketika imam berkhutbah, sungguh engkau telah berbuat sia-sia.',s:'HR. Bukhari no. 934 dan Muslim no. 851'},
+    {i:'enter',t:'Baru tiba saat khutbah',x:'Jika salah seorang di antara kalian datang pada hari Jumat ketika imam berkhutbah, hendaklah ia sholat dua rakaat dan meringankannya.',s:'HR. Muslim no. 875'}]};
+const tnList=(g,k)=>(TN[g]||[]).filter(c=>(!c.only||c.only===k)&&(!c.not||c.not!==k));
+const TS={g:'',i:0,at:0,sig:''};
+function tnShow(g,k){
+  const L=tnList(g,k);if(!L.length)return;const per=/sholat|khutbah/.test(g)?22000:13000;
+  if(TS.g!==g+k){TS.g=g+k;TS.i=0;TS.at=Date.now()}else if(Date.now()-TS.at>per){TS.i=(TS.i+1)%L.length;TS.at=Date.now()}
+  const c=L[TS.i%L.length],sig=TS.g+'|'+TS.i;if(sig===TS.sig)return;TS.sig=sig;
+  const box=$('#tnBox'),draw=()=>{
+    box.classList.toggle('long',!!c.ar);$('#tnI').innerHTML=icon(c.i);$('#tnK').textContent=c.ar?'Doa':c.s.startsWith('QS')?'Ayat':'Hadits';
+    $('#tnT').textContent=c.t;$('#tnAr').textContent=c.ar||'';$('#tnAr').style.display=c.ar?'':'none';
+    $('#tnX').textContent=c.x;$('#tnS').textContent=c.s;$('#tnN').textContent=c.n||'';$('#tnN').style.display=c.n?'':'none';
+    $('#tnDots').innerHTML=L.length>1?L.map((_,i)=>`<i class="${i===TS.i%L.length?'on':''}"></i>`).join(''):'';
+    box.classList.remove('out')};
+  if(box.dataset.ready){box.classList.add('out');setTimeout(draw,500)}else{box.dataset.ready=1;draw()}
+}
+/* menjelang azan: kartu kanan berganti jadi tuntunan selama 10 menit terakhir */
+const PRE={on:false,k:'',i:-1,html:''};
+function preTip(st,n,m){
+  const left=n.at-m,want=st.mode==='normal'&&left>0&&left<=10,card=$('#evCard');
+  if(!want){if(PRE.on){PRE.on=false;card.classList.remove('tip');card.innerHTML=PRE.html;evTick()}return}
+  const L=TN.pre,i=Math.floor(Date.now()/15000)%L.length;
+  if(PRE.on&&PRE.i===i&&PRE.k===n.k)return;
+  if(!PRE.on){PRE.html=card.innerHTML;PRE.on=true}PRE.i=i;PRE.k=n.k;const c=L[i];
+  card.style.display='';card.classList.add('tip');
+  card.innerHTML=`<div class="tpI">${icon(c.i)}</div><div class="evBody"><div class="evTop"><span>Menjelang azan ${esc(label(n.day,n.k))}</span></div><div class="tpT">${esc(c.t)}</div><div class="tpX">${esc(c.x)}</div><div class="tpS">${esc(c.s)}</div></div>`;
 }
 
 
@@ -649,17 +702,19 @@ const CAT={kajian:'#1f4b55',kegiatan:'#9c4318',sosial:'#6b5a2e',info:'#3a3f58'};
 const catC=c=>CAT[String(c).toLowerCase()]||CAT.info;
 const STAR='<svg viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice"><defs><pattern id="pst" width="40" height="40" patternUnits="userSpaceOnUse"><g fill="none" stroke="#fff" stroke-width="1.2"><rect x="10" y="10" width="20" height="20"/><rect x="10" y="10" width="20" height="20" transform="rotate(45 20 20)"/></g></pattern></defs><rect width="120" height="120" fill="url(#pst)"/></svg>';
 const B={on:false,until:0,next:0,idx:0,t0:0};
-function featHTML(e){const c=catC(e.c),pi=posterOf(e,S.events.indexOf(e));return`<div class="poster drop" style="--r0:-4deg;transform:rotate(-1.4deg)"><div class="pin"></div><div class="pTop" style="background:${c}${pi?`;background-image:linear-gradient(rgba(0,0,0,0) 30%,rgba(0,0,0,.65)),url(${pi});background-size:cover;background-position:center`:''}">${pi?'':STAR}<div class="pCat">${esc(e.c)}</div><div class="pTitle">${esc(e.j)}</div></div><div class="pBody"><div class="pRow"><span>Hari</span><b>${esc(e.d)}</b></div><div class="pRow"><span>Waktu</span><b>${esc(e.w)}</b></div><div class="pNote">${esc(e.p)}</div></div><div class="pFoot"><span>${esc(S.name)}</span><span>${S.sample?'Contoh isi':''}</span></div></div>`}
-function noteHTML(e,i){const pos=[[840,150,1.6],[1340,170,-1.2],[840,560,-1],[1340,580,1.8]][i],c=catC(e.c),tp=i%2?'right:24px;top:-12px;transform:rotate(8deg)':'left:24px;top:-12px;transform:rotate(-6deg)';
-  return`<div class="poster drop" style="left:${pos[0]}px;top:${pos[1]}px;transform:rotate(${pos[2]}deg);--r0:${pos[2]*3}deg;animation-delay:${150+i*110}ms"><div class="tape" style="${tp}"></div><div class="strip" style="background:${c}"></div><div class="nCat" style="color:${c}">${esc(e.c)}</div><div class="nTitle">${esc(e.j)}</div><div class="nWhen">${esc([e.d,e.w].filter(Boolean).join(' · '))}</div><div class="nWho">${esc(e.p)}</div></div>`}
-function renderBoard(swap){
-  const ev=S.events;if(!ev.length)return;B.idx%=ev.length;
-  const f=ev[B.idx],rest=ev.filter((_,i)=>i!==B.idx).slice(0,4);if(rest.length<4){const K=S.kas;rest.push({c:'Info',j:'Laporan kas masjid',d:K.per,w:'',p:'Saldo '+rp(K.sal)+' · Masuk '+rp(K.in)})}
-  const go=()=>{$('#bFeat').innerHTML=featHTML(f);$('#bNotes').innerHTML=rest.map(noteHTML).join('');$('#bDots').innerHTML=ev.map((_,i)=>`<i class="${i===B.idx?'on':''}"></i>`).join('')};
-  if(swap){$('#bFeat .poster')?.classList.add('swapOut');setTimeout(go,420)}else go();
-}
-function showBoard(sec){if(!S.events.length)return;B.on=true;B.until=Date.now()+sec*1000;B.t0=Date.now();B.idx=0;renderBoard(false);$('#board').classList.add('on');const p=$('#bProg i');p.style.transition='none';p.style.transform='scaleX(0)';void p.offsetWidth;p.style.transition=`transform ${sec}s linear`;p.style.transform='scaleX(1)';B.flip=setInterval(()=>{B.idx++;renderBoard(true)},Math.max(6000,sec*1000/Math.min(4,S.events.length)))}
-function hideBoard(){B.on=false;clearInterval(B.flip);$('#board').classList.remove('on');B.next=Date.now()+S.evEvery*60000}
+function bItem(e,i){const p=posterOf(e,i);
+  if(p)return`<figure class="bp"><img src="${p}" alt="${esc(e.j)}"></figure>`;
+  return`<figure class="bp gen" style="--c:${catC(e.c)}"><div class="gPat">${STAR}</div><div class="gC">${esc(e.c)}</div><div class="gT">${esc(e.j)}</div><div class="gW">${esc([e.d,e.w].filter(Boolean).join(' · '))}</div><div class="gP">${esc(e.p||'')}</div><div class="gM">${esc(S.name)}</div></figure>`}
+function bCenter(){const t=$('#bTrack'),els=t.children;if(!els.length)return;B.idx%=els.length;
+  [...els].forEach((el,i)=>el.classList.toggle('on',i===B.idx));const el=els[B.idx];
+  t.style.transform=`translateX(${(960-(el.offsetLeft+el.offsetWidth/2)).toFixed(1)}px)`}
+function renderBoard(){const ev=S.events;if(!ev.length)return;const t=$('#bTrack');
+  t.style.transition='none';t.innerHTML=ev.map(bItem).join('');bCenter();void t.offsetWidth;t.style.transition='';
+  t.querySelectorAll('img').forEach(im=>im.addEventListener('load',bCenter,{once:true}))}
+function showBoard(sec){if(!S.events.length)return;B.on=true;B.until=Date.now()+sec*1000;B.idx=0;renderBoard();$('#board').classList.add('on');$('#stage').dataset.b='1';
+  const p=$('#bProg i');p.style.transition='none';p.style.transform='scaleX(0)';void p.offsetWidth;p.style.transition=`transform ${sec}s linear`;p.style.transform='scaleX(1)';
+  clearInterval(B.flip);if(S.events.length>1)B.flip=setInterval(()=>{B.idx++;bCenter()},Math.max(6000,sec*1000/S.events.length))}
+function hideBoard(){B.on=false;clearInterval(B.flip);$('#board').classList.remove('on');delete $('#stage').dataset.b;B.next=Date.now()+S.evEvery*60000}
 B.next=Date.now()+S.evEvery*60000;
 function boardTick(d,st){
   if(B.on){if(Date.now()>B.until||st.mode!=='normal')hideBoard();return}
@@ -672,6 +727,21 @@ $('#board').addEventListener('click',hideBoard);
 
 
 /* adegan & cuaca untuk mode foto */
+/* ===== hujan: garis air tipis tiga lapis kedalaman, sedikit tertiup angin; petir sesekali saat badai ===== */
+const RAIN={kind:'',on:false,drops:[],t:0,fl:0,set(k){const wet=k==='hujan'||k==='badai';this.kind=k;
+    const c=$('#rainL');c.style.opacity=wet?1:0;if(wet&&!this.on){this.on=true;this.seed();requestAnimationFrame(t=>this.loop(t))}if(!wet)this.on=false},
+  seed(){const n=($('#stage').classList.contains('low')?140:360)*(this.kind==='badai'?1.5:1);this.drops=[];
+    for(let i=0;i<n;i++){const z=Math.random();this.drops.push({x:Math.random()*2100-90,y:Math.random()*1080,z,l:18+z*46,v:900+z*1500,a:.08+z*.32})}},
+  loop(ts){if(!this.on){$('#rainL').getContext('2d').clearRect(0,0,1920,1080);return}
+    const low=$('#stage').classList.contains('low');if(ts-this.t<(low?40:28)){requestAnimationFrame(t=>this.loop(t));return}
+    const dt=Math.min(.06,(ts-(this.t||ts))/1000)||.016;this.t=ts;
+    const c=$('#rainL'),g=c.getContext('2d'),wind=.17;g.clearRect(0,0,1920,1080);g.lineCap='round';
+    for(const d of this.drops){d.y+=d.v*dt;d.x-=d.v*dt*wind;if(d.y-d.l>1080||d.x<-60){d.y=-Math.random()*200;d.x=Math.random()*2100-90+wind*400}
+      const gr=g.createLinearGradient(d.x,d.y-d.l,d.x-d.l*wind,d.y);gr.addColorStop(0,'rgba(215,225,240,0)');gr.addColorStop(1,`rgba(225,233,245,${d.a})`);
+      g.strokeStyle=gr;g.lineWidth=.6+d.z*1.1;g.beginPath();g.moveTo(d.x+d.l*wind,d.y-d.l);g.lineTo(d.x,d.y);g.stroke()}
+    if(this.kind==='badai'&&!low&&Math.random()<.0025&&!document.hidden){const f=$('#flash');f.style.transition='none';f.style.opacity=.55;void f.offsetWidth;f.style.transition='opacity 1.4s cubic-bezier(.2,.7,.2,1)';f.style.opacity=0}
+    requestAnimationFrame(t=>this.loop(t))}};
+
 const WXF={cerah:'none',berawan:'brightness(.9) saturate(.8)',kabut:'brightness(.95) saturate(.6) contrast(.9)',hujan:'brightness(.72) saturate(.65)',badai:'brightness(.58) saturate(.55)'};
 let evI=0;
 function sceneTick(d){
@@ -679,10 +749,10 @@ function sceneTick(d){
   const k=S.sceneMode==='night'?'night':(m>=T.terbit+40&&m<T.maghrib-40)?'day':((m>=T.subuh-20&&m<T.terbit+40)||(m>=T.maghrib-40&&m<T.isya))?'dusk':'night';
   if(st.dataset.scene!==k){const old=st.dataset.scene;if(old&&!st.classList.contains('low')){document.querySelectorAll('.lyr[data-k='+old+']').forEach(e=>e.classList.add('prev'));setTimeout(()=>document.querySelectorAll('.lyr.prev').forEach(e=>e.classList.remove('prev')),3500)}st.dataset.scene=k}
   const wk=(typeof W!=='undefined'&&W.kind)||'cerah';st.style.setProperty('--wf',WXF[wk]||'none');
-  $('#rainL').style.opacity=(wk==='hujan'||wk==='badai')?.7:0;$('#hazeL').style.opacity=wk==='kabut'?1:0;
+  RAIN.set(wk);$('#hazeL').style.opacity=wk==='kabut'?1:0;
 }
 function evTick(){
-  const ev=S.events;$('#evCard').style.display=ev.length?'':'none';if(!ev.length)return;
+  if(PRE.on)return;const ev=S.events;$('#evCard').style.display=ev.length?'':'none';if(!ev.length)return;
   evI%=ev.length;const e=ev[evI],c=catC(e.c);
   const th=$('#evThumb'),p=posterOf(e,evI);th.style.backgroundImage=p?`url(${p})`:'none';th.innerHTML=thumbHTML(e,evI);$('#evCat').textContent='Acara berikutnya';$('#evN').textContent=(evI+1)+' dari '+ev.length;
   $('#evT').textContent=e.j;$('#evW').textContent=[e.d,e.w].filter(Boolean).join(' · ');
@@ -706,6 +776,7 @@ function thumbHTML(e,i){const p=posterOf(e,i);if(p)return'';const c=catC(e.c);re
 $('#fPf').addEventListener('change',ev=>{const f=ev.target.files&&ev.target.files[0];if(!f)return;const n=Math.max(1,+$('#fPn').value||1)-1,img=new Image(),rd=new FileReader();
   rd.onload=()=>{img.onload=()=>{const k=Math.min(1,600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
     S.posters=S.posters||{};S.posters[n]=c.toDataURL('image/jpeg',.82);store();$('#fPh').textContent='Poster tersimpan untuk acara ke-'+(n+1);evI=n;evTick()};img.src=rd.result};rd.readAsDataURL(f)});
+
 
 
 /* ===== Shaf: sinkron dengan server di TV, sambung HP, perintah uji ===== */
@@ -790,7 +861,7 @@ function runDemo(mode,auto){
   if(mode!=='real'){
     const d=now(),base=new Date(d);base.setHours(0,0,0,0);let tgt;
     if(mode==='night')tgt=(calc(d).isya+40)*60;
-    else{const n=next(d);let k=n.k;base.setTime(new Date(n.day).setHours(0,0,0,0));if(isJum(n.day,k))k='ashar';const T=calc(n.day)[k],iq=Math.max(3,+S.iq[k]);tgt=mode==='pre'?T*60-10:mode==='iqamah'?(T+2)*60+2:(T+iq)*60+2}
+    else{const n=next(d);let k=n.k;base.setTime(new Date(n.day).setHours(0,0,0,0));if(isJum(n.day,k))k='ashar';const T=calc(n.day)[k],iq=Math.max(3,+S.iq[k]);tgt=mode==='pre'?T*60-300:mode==='adzan'?T*60+5:mode==='iqamah'?(T+2)*60+2:mode==='iqamah1'?(T+iq)*60-50:(T+iq)*60+2}
     offset=base.getTime()+tgt*1000-Date.now();
   }
   $('#demoTag').style.display=offset?'block':'none';lastMin=-1;tick();panel.classList.remove('open');
@@ -979,5 +1050,80 @@ setInterval(tick,1000);
 setInterval(()=>{iIdx++;showInfo()},10000);
 }
 </script>
+<style id="v3">
+/* ===== v3: tampilan azan, iqamah, sholat, papan poster, hujan ===== */
+#rainL{background:none!important;animation:none!important;transition:opacity 2s linear}
+#flash{position:absolute;inset:0;z-index:2;background:#dfe7ff;opacity:0;pointer-events:none;mix-blend-mode:screen}
+
+/* lapisan: jadwal tetap terlihat di atas papan dan layar azan */
+#ov,#board{z-index:4}
+.scene #row,.scene #info{z-index:5;transition:opacity .8s}
+#clk{z-index:6}#pair{z-index:7}
+#stage[data-st=sholat] #row,#stage[data-st=khutbah] #row{opacity:.42}
+#stage[data-st=sholat] #info,#stage[data-st=khutbah] #info{opacity:0}
+
+/* layar fokus: kiri status besar, kanan tuntunan */
+#ov{display:block!important;background:rgba(9,11,17,.5)!important;-webkit-backdrop-filter:blur(44px) saturate(150%)!important;backdrop-filter:blur(44px) saturate(150%)!important;color:#fff;text-align:left}
+#ov.sholat,#ov.khutbah{background:rgba(5,6,9,.86)!important}
+#fx{position:absolute;left:140px;top:0;width:900px;height:780px;display:flex;flex-direction:column;justify-content:center}
+#ov #ovA{font-family:var(--text);font-size:40px;font-weight:500;letter-spacing:-.2px;color:rgba(255,255,255,.72)!important;margin:0}
+#ov #ovB{font-family:var(--disp);font-size:240px;font-weight:600;letter-spacing:-8px;line-height:.98;color:#fff!important;margin:10px 0 0;font-variant-numeric:tabular-nums;white-space:nowrap}
+#ov.sholat #ovB,#ov.khutbah #ovB{font-size:112px;letter-spacing:-3px;line-height:1.02;white-space:normal;max-width:820px;color:rgba(255,255,255,.62)!important}
+#ov.sholat #ovA,#ov.khutbah #ovA{color:rgba(255,255,255,.5)!important}
+#ov #ovC{font-family:var(--text);font-size:32px;font-weight:500;color:rgba(255,255,255,.58)!important;margin-top:28px;font-variant-numeric:tabular-nums}
+#ov.sholat #ovC,#ov.khutbah #ovC{color:rgba(255,255,255,.36)!important}
+#ov #prog{display:none;position:static!important;width:620px;height:8px;border-radius:4px;background:rgba(255,255,255,.16);margin-top:40px;overflow:hidden;inset:auto}
+#ov.iqamah #prog{display:block}
+#ov #prog i{display:block;width:100%;height:100%;border-radius:4px;background:#fff;transform-origin:left center;transition:transform 1s linear}
+
+#tn{position:absolute;right:120px;top:0;width:700px;height:780px;display:flex;flex-direction:column;justify-content:center}
+#tnBox{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:36px;padding:44px 52px 48px;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 30px 80px rgba(0,0,0,.25);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+#tnBox.out{opacity:0;transform:translateY(14px)}
+#tnHead{display:flex;align-items:center;gap:18px}
+#tnI{width:64px;height:64px;border-radius:20px;background:rgba(242,165,74,.16);color:#f2a54a;display:flex;align-items:center;justify-content:center}
+#tnI svg{width:34px;height:34px}
+#tnK{font-family:var(--text);font-size:24px;font-weight:500;color:rgba(255,255,255,.58)}
+#tnT{font-family:var(--disp);font-size:46px;font-weight:600;letter-spacing:-.6px;line-height:1.12;color:#fff;margin-top:28px;text-wrap:balance}
+#tnAr{font-family:"Noto Naskh Arabic","Noto Sans Arabic","Geeza Pro",serif;font-size:34px;line-height:1.85;color:#fff;margin-top:20px}
+#tnX{font-family:var(--text);font-size:29px;line-height:1.45;color:rgba(255,255,255,.86);margin-top:18px;text-wrap:pretty}
+#tnS{font-family:var(--text);font-size:22px;font-weight:500;color:rgba(255,255,255,.52);margin-top:20px}
+#tnN{display:inline-block;margin-top:26px;padding:10px 20px;border-radius:999px;background:rgba(255,255,255,.12);font-family:var(--text);font-size:22px;font-weight:500;color:#fff}
+#tnBox.long{padding:36px 48px 40px}#tnBox.long #tnT{font-size:40px;margin-top:22px}#tnBox.long #tnAr{font-size:30px;line-height:1.8;margin-top:14px}#tnBox.long #tnX{font-size:24px;line-height:1.42;margin-top:12px}#tnBox.long #tnS{margin-top:14px}
+#tnDots{display:flex;gap:10px;justify-content:center;margin-top:26px;min-height:8px}
+#tnDots i{width:8px;height:8px;border-radius:4px;background:rgba(255,255,255,.28);transition:width .5s var(--ease),background .5s}
+#tnDots i.on{width:28px;background:rgba(255,255,255,.9)}
+#ov.sholat #tnBox,#ov.khutbah #tnBox{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.08);box-shadow:none}
+#ov.sholat #tnI,#ov.khutbah #tnI{background:rgba(255,255,255,.06);color:rgba(255,255,255,.55)}
+#ov.sholat #tnT,#ov.khutbah #tnT{color:rgba(255,255,255,.72)}
+#ov.sholat #tnX,#ov.khutbah #tnX{color:rgba(255,255,255,.55)}
+#ov.sholat #tnS,#ov.khutbah #tnS{color:rgba(255,255,255,.34)}
+.low #ov{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(10,12,18,.94)!important}
+
+/* menjelang azan: kartu kanan jadi tuntunan */
+.scene #evCard.tip{align-items:flex-start;top:auto;bottom:310px}
+#evCard .tpI{flex:none;width:88px;height:88px;border-radius:24px;background:rgba(242,165,74,.18);color:#f2a54a;display:flex;align-items:center;justify-content:center}
+#evCard .tpI svg{width:44px;height:44px}
+#evCard .tpT{font-family:var(--disp);font-size:32px;font-weight:600;letter-spacing:-.3px;line-height:1.15;margin-top:10px;color:#fff}
+#evCard .tpX{font-family:var(--text);font-size:19px;line-height:1.42;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;color:rgba(255,255,255,.86);margin-top:8px}
+#evCard .tpS{font-family:var(--text);font-size:16px;font-weight:500;color:rgba(255,255,255,.58);margin-top:10px}
+
+/* papan: hanya poster, bergeser seperti galeri */
+#board{background:rgba(9,11,17,.42)!important;-webkit-backdrop-filter:blur(44px) saturate(150%)!important;backdrop-filter:blur(44px) saturate(150%)!important;overflow:hidden}
+.low #board{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(10,12,18,.94)!important}
+#bTrack{position:absolute;left:0;top:60px;height:700px;display:flex;align-items:center;gap:64px;transition:transform 1.2s cubic-bezier(.22,1,.36,1);will-change:transform}
+.bp{margin:0;flex:none;height:680px;border-radius:26px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.45);transform:scale(.84);opacity:.4;transition:transform 1.2s cubic-bezier(.22,1,.36,1),opacity 1.2s}
+.bp.on{transform:none;opacity:1}
+.bp img{display:block;height:680px;width:auto;max-width:1200px;object-fit:cover}
+.bp.gen{width:510px;box-sizing:border-box;padding:56px 48px 44px;background:var(--c);color:#fff;position:relative;display:flex;flex-direction:column;font-family:var(--text)}
+.bp.gen>*{position:relative}
+.bp .gPat{position:absolute;inset:0;opacity:.1}.bp .gPat svg{width:100%;height:100%;display:block}
+.bp .gC{font-size:24px;font-weight:600;opacity:.8}
+.bp .gT{font-family:var(--disp);font-size:62px;font-weight:600;letter-spacing:-1.5px;line-height:1.04;margin-top:18px;text-wrap:balance}
+.bp .gW{font-size:30px;font-weight:500;margin-top:auto}
+.bp .gP{font-size:24px;opacity:.75;margin-top:8px}
+.bp .gM{font-size:20px;opacity:.6;margin-top:28px;padding-top:20px;border-top:1px solid rgba(255,255,255,.25)}
+#board #bProg{position:absolute;left:50%;top:28px;bottom:auto;right:auto;width:220px;height:4px;margin-left:-110px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}
+#board #bProg i{display:block;width:100%;height:100%;background:rgba(255,255,255,.85);transform-origin:left center}
+</style>
 </body>
 </html>
