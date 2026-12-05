@@ -21,6 +21,12 @@ const tokens = new Set();
 let pair = null;          // { code, until, url }
 let cmd = null;           // { id, mode, at }
 let fails = 0, lockUntil = 0;
+// Jam dari HP pengurus. Disimpan relatif ke waktu sejak server menyala, jadi tetap benar walau jam sistem salah.
+// Hilang saat server dimatikan, sama seperti TV box yang menyala ulang.
+let clock = null;         // { phoneMinusMono }
+const mono = () => performance.now();
+function setClock(n) { n = Number(n); if (n > 1.7e12 && n < 4e12) clock = { phoneMinusMono: n - mono() }; }
+const clockFix = () => clock ? Math.round(clock.phoneMinusMono + mono() - Date.now()) : null;
 
 const hash = (pin) => crypto.createHash('sha256').update(db.salt + ':' + pin).digest('hex');
 function lanIp() {
@@ -50,7 +56,7 @@ http.createServer(async (req, res) => {
   const p = url.pathname;
   try {
     if (p === '/api/state' && req.method === 'GET') {
-      return send(res, 200, { rev: db.rev, state: db.state, cmd, pair: pair && pair.until > Date.now() ? pair : null });
+      return send(res, 200, { rev: db.rev, state: db.state, cmd, clockFix: clockFix(), pair: pair && pair.until > Date.now() ? pair : null });
     }
     if (p === '/api/info') return send(res, 200, { hasPin: !!db.pinHash, name: db.state.name || '' });
     if (p === '/api/pair' && req.method === 'POST') {
@@ -70,7 +76,7 @@ http.createServer(async (req, res) => {
         if (++fails >= 5) { lockUntil = Date.now() + 60000; fails = 0; }
         return send(res, 403, { error: 'PIN salah' });
       }
-      fails = 0; if (pair) pair.until = 0;
+      fails = 0; if (pair) pair.until = 0; setClock(b.now);
       const t = crypto.randomBytes(16).toString('hex'); tokens.add(t);
       return send(res, 200, { token: t });
     }
@@ -80,6 +86,11 @@ http.createServer(async (req, res) => {
       if (!b.state || typeof b.state !== 'object') return send(res, 400, { error: 'Data tidak valid' });
       db.state = b.state; db.rev++; save();
       return send(res, 200, { rev: db.rev });
+    }
+    if (p === '/api/clock' && req.method === 'POST') {
+      if (!authed(req)) return send(res, 401, { error: 'Perlu masuk lagi' });
+      setClock((await body(req)).now);
+      return send(res, 200, { clockFix: clockFix() });
     }
     if (p === '/api/cmd' && req.method === 'POST') {
       if (!authed(req)) return send(res, 401, { error: 'Perlu masuk lagi' });

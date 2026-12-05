@@ -1,6 +1,9 @@
 package id.shaf.tv
 
 import android.content.Context
+import android.os.Build
+import android.os.SystemClock
+import android.provider.Settings
 import fi.iki.elonen.NanoHTTPD
 import fi.iki.elonen.NanoHTTPD.IHTTPSession
 import fi.iki.elonen.NanoHTTPD.Method
@@ -46,6 +49,23 @@ class LocalServer private constructor(private val ctx: Context) : NanoHTTPD(PORT
         if (!prefs.contains("salt")) prefs.edit().putString("salt", hex(8)).apply()
     }
 
+    /* Jam dari HP pengurus, disimpan relatif ke waktu sejak TV box menyala (elapsedRealtime).
+       Tetap benar walau jam sistem TV box salah, dan gugur otomatis saat TV box menyala ulang. */
+    private fun bootCount(): Int = if (Build.VERSION.SDK_INT >= 24)
+        try { Settings.Global.getInt(ctx.contentResolver, Settings.Global.BOOT_COUNT) } catch (_: Exception) { -1 } else -1
+    private var phoneMinusMono: Long? = null
+    init {
+        val bc = bootCount()
+        if (bc >= 0 && prefs.getInt("clockBoot", -2) == bc && prefs.contains("phoneMinusMono"))
+            phoneMinusMono = prefs.getLong("phoneMinusMono", 0)
+    }
+    private fun setClock(n: Long) {
+        if (n < 1_700_000_000_000L || n > 4_000_000_000_000L) return
+        val v = n - SystemClock.elapsedRealtime(); phoneMinusMono = v
+        prefs.edit().putLong("phoneMinusMono", v).putInt("clockBoot", bootCount()).apply()
+    }
+    private fun clockFix(): Any = phoneMinusMono?.let { it + SystemClock.elapsedRealtime() - System.currentTimeMillis() } ?: JSONObject.NULL
+
     private fun hex(n: Int): String { val b = ByteArray(n); rnd.nextBytes(b); return b.joinToString("") { "%02x".format(it) } }
     private fun hash(pin: String): String {
         val d = MessageDigest.getInstance("SHA-256").digest((prefs.getString("salt", "") + ":" + pin).toByteArray())
@@ -77,6 +97,7 @@ class LocalServer private constructor(private val ctx: Context) : NanoHTTPD(PORT
             if (p == "/api/state" && m == Method.GET) {
                 val o = JSONObject().put("rev", rev).put("state", state)
                 o.put("cmd", cmd ?: JSONObject.NULL)
+                o.put("clockFix", clockFix())
                 o.put("pair", if (pairUntil > System.currentTimeMillis())
                     JSONObject().put("code", pairCode).put("until", pairUntil).put("url", pairUrl) else JSONObject.NULL)
                 return json(Response.Status.OK, o)
@@ -104,6 +125,7 @@ class LocalServer private constructor(private val ctx: Context) : NanoHTTPD(PORT
                     return err(Response.Status.FORBIDDEN, "PIN salah")
                 }
                 fails = 0; pairUntil = 0
+                if (b.has("now")) setClock(b.optLong("now"))
                 val t = hex(16); tokens.add(t)
                 return json(Response.Status.OK, JSONObject().put("token", t))
             }
@@ -113,6 +135,11 @@ class LocalServer private constructor(private val ctx: Context) : NanoHTTPD(PORT
                 val st = b.optJSONObject("state") ?: return err(Response.Status.BAD_REQUEST, "Data tidak valid")
                 state = st; rev++; save()
                 return json(Response.Status.OK, JSONObject().put("rev", rev))
+            }
+            if (p == "/api/clock" && m == Method.POST) {
+                if (!authed(s)) return err(Response.Status.UNAUTHORIZED, "Perlu masuk lagi")
+                setClock(body(s).optLong("now"))
+                return json(Response.Status.OK, JSONObject().put("clockFix", clockFix()))
             }
             if (p == "/api/cmd" && m == Method.POST) {
                 if (!authed(s)) return err(Response.Status.UNAUTHORIZED, "Perlu masuk lagi")

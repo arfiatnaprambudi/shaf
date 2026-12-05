@@ -1,6 +1,6 @@
 <img src="brand/header.png" alt="Shaf, layar jadwal sholat untuk TV masjid">
 
-Ubah TV masjid jadi layar jadwal sholat yang indah. Diatur dari HP pengurus, tanpa langganan, tanpa akun, tanpa internet.
+Ubah TV masjid jadi layar jadwal sholat yang indah. Diatur dari HP pengurus, tanpa langganan dan tanpa akun. Internet tidak wajib.
 
 <img src="docs/preview/tv-jam.jpg" alt="Layar utama Shaf: jam besar di atas foto masjid malam hari, jadwal lima waktu, acara berikutnya, dan teks berjalan">
 
@@ -15,7 +15,7 @@ Ubah TV masjid jadi layar jadwal sholat yang indah. Diatur dari HP pengurus, tan
 ## Yang dibutuhkan
 
 - TV dengan **Android TV** atau **TV box Android** (misalnya Mi Box, Google TV Streamer, atau TV box Android lain)
-- **Wi-Fi masjid**. Internet tidak wajib
+- **Wi-Fi masjid**. Internet disarankan supaya jam TV selalu tepat, tapi tidak wajib
 - **HP pengurus** yang tersambung ke Wi-Fi yang sama
 - **Flashdisk** untuk memindahkan aplikasi
 
@@ -41,7 +41,7 @@ Layar jadwal langsung tampil.
 
 1. **Tahan tombol OK** di remote selama 3 detik. QR muncul di TV
 2. Buka kamera HP, arahkan ke QR, lalu ketuk tautan yang muncul
-3. Isi nama masjid, pilih kota, lalu buat **PIN pengurus** 4 angka
+3. Isi nama masjid, pilih kabupaten atau kota, lalu buat **PIN pengurus** 4 angka
 
 Selesai. Setiap perubahan dari HP muncul di TV dalam beberapa detik. Lain kali, cukup tahan OK, pindai, dan masukkan PIN.
 
@@ -60,7 +60,17 @@ Selesai. Setiap perubahan dari HP muncul di TV dalam beberapa detik. Lain kali, 
 | Tekan **OK** saat sholat | Lihat jadwal sebentar |
 | **Kembali** | Tutup QR |
 
+## Dari mana jadwal sholatnya?
+
+Shaf tidak mengunduh jadwal. Waktu sholat dihitung langsung di TV dari posisi matahari, memakai koordinat ibu kota kabupaten atau kota yang dipilih (tersedia 514, semuanya tersimpan di aplikasi) dan kriteria Kemenag RI atau Muhammadiyah.
+
+Hitungan ini butuh jam TV yang tepat. Kalau Wi-Fi masjid tersambung ke internet, jam TV menyesuaikan sendiri. Kalau tidak, jam TV disamakan dengan jam HP setiap kali pengurus membuka pengaturan.
+
 ## Kalau ada kendala
+
+**Muncul tulisan "Jam TV belum tepat"**
+Biasanya terjadi setelah listrik padam dan Wi-Fi masjid tidak tersambung ke internet. Tahan OK 3 detik, pindai QR, lalu masuk dengan PIN. Jam TV langsung disamakan dengan HP. Supaya tidak terulang, sambungkan Wi-Fi masjid ke internet.
+
 
 **QR sudah dipindai, tapi halaman di HP tidak terbuka**
 Pastikan HP tersambung ke Wi-Fi masjid yang sama dengan TV, bukan memakai data seluler. Kalau tetap tidak bisa, Wi-Fi tersebut mungkin memblokir sambungan antarperangkat (sering terjadi pada Wi-Fi tamu). Minta bantuan yang mengurus router untuk mematikan *client isolation*.
@@ -72,7 +82,7 @@ Buka Pengaturan TV, pilih Aplikasi, Shaf, lalu Hapus data. Setelah itu atur ulan
 Sebagian TV box membatasi aplikasi yang terbuka otomatis. Pasang aplikasi **Launch on Boot** dari Play Store dan pilih Shaf.
 
 **Jadwal selisih satu atau dua menit dengan jadwal resmi**
-Buka menu Jadwal di HP, pilih Lanjutan, lalu geser koreksi menit pada waktu yang selisih.
+Pastikan kabupaten atau kota yang dipilih sudah tepat (menu Jadwal, Lanjutan, Lokasi). Kalau masih selisih, geser koreksi menit pada waktu yang selisih di menu yang sama.
 
 ## Sebelum dipakai
 
@@ -85,4 +95,4 @@ Shaf gratis untuk semua masjid. Data hanya tersimpan di TV masjid dan tidak diki
 
 Ingin mengubah kodenya? Baca [catatan pengembang](docs/PENGEMBANG.md).
 
-<sub>Memakai font Inter (SIL OFL 1.1), qrcode-generator (MIT), NanoHTTPD (BSD 3-Clause), dan data cuaca Open-Meteo (CC BY 4.0).</sub>
+<sub>Memakai font Inter (SIL OFL 1.1), qrcode-generator (MIT), NanoHTTPD (BSD 3-Clause), data wilayah dari cahyadsn/wilayah (MIT), dan data cuaca Open-Meteo (CC BY 4.0).</sub>

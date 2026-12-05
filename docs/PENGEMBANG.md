@@ -53,3 +53,10 @@ Setiap push ke `main` membuat APK di tab Actions. Tag berawalan `v` (misalnya `v
 ## Logo
 
 `brand/mark.svg` adalah sumber logo: lengkung mihrab, dua baris shaf, dan titik amber sebagai lampu atau penanda waktu. Ikon Android, banner TV, dan favicon dibuat dari file ini.
+
+## Jam dan lokasi
+
+- `web/assets/js/kota.js` berisi 514 kabupaten/kota: nama, provinsi, koordinat ibu kota, zona waktu, dan kode Kemendagri. Sumber: [cahyadsn/wilayah](https://github.com/cahyadsn/wilayah) (MIT)
+- `POST /api/clock {now}` (dan `now` di `/api/auth`) mengirim jam HP. Server menyimpannya relatif ke waktu sejak perangkat menyala (`SystemClock.elapsedRealtime` di Android), sehingga tetap benar walau jam sistem salah. Nilai ini gugur saat TV box menyala ulang
+- `GET /api/state` mengembalikan `clockFix`: selisih jam HP terhadap jam TV dalam milidetik, atau `null` bila belum pernah disamakan
+- Layar menyembunyikan jadwal dan menampilkan peringatan bila jam TV lebih awal dari 1 Desember 2026 dan belum pernah disamakan dengan HP

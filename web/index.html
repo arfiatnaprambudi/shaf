@@ -149,8 +149,13 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 860px;gap:48px;padding:24p
 #bProg i{display:block;height:100%;background:var(--sun);transform-origin:left;transform:scaleX(0)}
 #bSamp{position:absolute;right:120px;bottom:64px;font-size:20px;color:var(--mute)}
 </style>
+<div id="clk" role="alert"><div><h2><i></i>Jam TV belum tepat</h2><p>Jadwal sholat disembunyikan supaya tidak menyesatkan jamaah. Sambungkan Wi-Fi masjid ke internet, atau <b>tahan OK 3 detik</b> lalu buka pengaturan dari HP. Jam TV akan disamakan dengan jam HP.</p></div></div>
 <div id="pair" aria-live="polite"><div class="pBox"><div id="pairQr"></div><div><h2>Atur layar ini<br>dari HP</h2><ol><li><span>1</span>Sambungkan HP ke Wi-Fi masjid, lalu pindai QR</li><li><span>2</span>Ketuk tautan yang muncul</li><li><span>3</span>Masuk dengan PIN pengurus</li></ol><div class="pc">Kode sambung</div><div id="pairCode"></div><div class="pu">atau buka <b id="pairUrl"></b></div></div></div><p class="pFootN">Tekan Kembali di remote untuk menutup</p></div>
 <style>
+#clk{position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;background:rgba(10,12,18,.55);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);color:#fff;font-family:var(--text);text-align:center}
+#clk.on{display:flex}#clk h2{margin:0;font-family:var(--disp);font-size:64px;font-weight:700;letter-spacing:-1px}
+#clk p{margin:20px auto 0;max-width:980px;font-size:30px;line-height:1.4;color:rgba(255,255,255,.85)}#clk b{color:#fff;font-weight:600}
+#clk i{display:inline-block;width:14px;height:14px;border-radius:7px;background:#f2a54a;margin-right:14px;vertical-align:middle}
 #pair{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(10,12,18,.35);-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);opacity:0;visibility:hidden;transition:opacity .6s var(--ease),visibility 0s .6s;color:#fff;font-family:var(--text)}
 #pair.on{opacity:1;visibility:visible;transition:opacity .6s var(--ease)}
 .pBox{display:flex;gap:80px;align-items:center;padding:72px 96px;border-radius:44px;background:rgba(28,28,34,.34);border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 40px 90px rgba(0,0,0,.35)}
@@ -474,7 +479,9 @@ function calc(date){
 }
 
 let offset=0;
-const now=()=>new Date(Date.now()+offset);
+/* clockFix: selisih jam TV terhadap jam HP pengurus (dari server lokal). Dipakai bila jam TV box salah, misalnya setelah listrik padam tanpa internet */
+const CLK={fix:0,known:false,BUILD:Date.UTC(2026,11,1)};
+const now=()=>new Date(Date.now()+CLK.fix+offset);
 const pad=n=>String(n).padStart(2,'0');
 const hm=m=>pad(Math.floor(m/60)%24)+'.'+pad(Math.floor(m)%60);
 const mins=d=>d.getHours()*60+d.getMinutes()+d.getSeconds()/60;
@@ -700,6 +707,8 @@ function applyRemote(st){
 }
 async function syncShaf(){
   try{const r=await fetch('/api/state',{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();SHAF.online=true;
+    {const f=j.clockFix;CLK.known=f!=null;const nf=CLK.known&&Math.abs(f)>3000?f:0;if(Math.abs(nf-CLK.fix)>1000){CLK.fix=nf;lastMin=-1;tick()}
+      $('#clk').classList.toggle('on',!CLK.known&&Date.now()<CLK.BUILD)}
     if(j.rev!==SHAF.rev){SHAF.rev=j.rev;if(j.state&&Object.keys(j.state).length)applyRemote(j.state)}
     const cid=j.cmd?j.cmd.id:'';if(SHAF.cmd===null)SHAF.cmd=cid;else if(cid&&cid!==SHAF.cmd){SHAF.cmd=cid;if(Date.now()-j.cmd.at<20000)runDemo(j.cmd.mode,12000)}
     if(j.pair&&j.pair.until>Date.now()&&j.pair.code!==PAIR.dismissed){if(!PAIR.on||PAIR.code!==j.pair.code)showPair(j.pair)}else if(PAIR.on&&!j.pair)hidePair();
