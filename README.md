@@ -4,11 +4,13 @@ Ubah TV masjid jadi layar jadwal sholat yang indah. Diatur dari HP pengurus, tan
 
 <img src="docs/preview/tv-jam.jpg" alt="Layar utama Shaf: jam besar di atas foto masjid malam hari, jadwal lima waktu, acara berikutnya, dan teks berjalan">
 
-| Menjelang azan | Papan pengumuman |
+| Menjelang azan | Masuk waktu azan |
 |---|---|
-| <img src="docs/preview/tv-pre.jpg" alt="Hitung mundur menuju azan Subuh"> | <img src="docs/preview/tv-board.jpg" alt="Papan pengumuman berisi kajian dan kegiatan"> |
-| **Menunggu iqamah** | **Atur dari HP** |
-| <img src="docs/preview/tv-iqamah.jpg" alt="Hitung mundur iqamah"> | <img src="docs/preview/tv-qr.jpg" alt="QR untuk menyambungkan HP"> |
+| <img src="docs/preview/tv-pre.jpg" alt="Hitung mundur menuju azan Ashar, dengan kartu tuntunan bersiap wudhu"> | <img src="docs/preview/tv-azan.jpg" alt="Layar azan Ashar dengan hadits menjawab azan"> |
+| **Menunggu iqamah** | **Sholat berlangsung** |
+| <img src="docs/preview/tv-iqamah.jpg" alt="Hitung mundur iqamah dengan hadits tentang doa di antara azan dan iqamah"> | <img src="docs/preview/tv-sholat.jpg" alt="Layar redup saat sholat, jadwal tetap terlihat di bawah"> |
+| **Papan pengumuman** | **Atur dari HP** |
+| <img src="docs/preview/tv-board.jpg" alt="Galeri poster acara yang bergeser"> | <img src="docs/preview/tv-qr.jpg" alt="QR untuk menyambungkan HP"> |
 
 <img src="docs/preview/hp.png" alt="Pengaturan di HP: jadwal iqamah, daftar acara, dan tampilan">
 
@@ -45,19 +47,28 @@ Layar jadwal langsung tampil.
 
 Selesai. Setiap perubahan dari HP muncul di TV dalam beberapa detik. Lain kali, cukup tahan OK, pindai, dan masukkan PIN.
 
+## Yang tampil di TV
+
+- **Jam dan jadwal lima waktu** di atas foto masjid yang mengikuti siang, senja, dan malam, lengkap dengan tanggal Masehi dan Hijriah serta cuaca (cerah, berawan, hujan, badai, kabut)
+- **Menjelang azan**: hitung mundur. Pada 10 menit terakhir, kartu acara berganti jadi pengingat, misalnya bersiap dengan wudhu
+- **Azan, iqamah, sholat, dan khutbah Jumat**: layar khusus dengan status besar di kiri dan tuntunan beserta dalilnya di kanan, misalnya menjawab azan, doa di antara azan dan iqamah, merapatkan shaf, dan diam saat khutbah. Saat sholat dan khutbah layar meredup
+- **Jadwal sholat tetap terlihat di semua layar**, dan waktu yang sedang berjalan disorot
+- **Papan pengumuman**: poster acara tampil bergantian seperti galeri, muncul berkala di sela layar jam
+- **Renungan**: ayat dan hadits berjalan di bawah layar
+
 ## Yang bisa diatur dari HP
 
 - **Jadwal**: jeda azan ke iqamah, kriteria Kemenag atau Muhammadiyah, koreksi menit per waktu sholat
 - **Acara**: kajian dan kegiatan, lengkap dengan foto poster
 - **Renungan**: ayat dan hadits yang berjalan di bawah layar
-- **Tampilan**: suasana siang atau malam, cuaca, mode hemat untuk TV box lama, dan tombol uji untuk melihat tampilan azan atau iqamah di TV
+- **Tampilan**: suasana siang atau malam, cuaca, mode hemat untuk TV box lama, dan tombol uji untuk melihat tampilan azan, iqamah, papan acara, atau suasana malam di TV selama 10 detik
 
 ## Tombol remote
 
 | Tombol | Fungsi |
 |---|---|
 | Tahan **OK** 3 detik | Munculkan QR untuk mengatur dari HP |
-| Tekan **OK** saat sholat | Lihat jadwal sebentar |
+| Tekan **OK** saat sholat atau khutbah | Kembali ke layar jam selama 20 detik |
 | **Kembali** | Tutup QR |
 
 ## Dari mana jadwal sholatnya?
@@ -86,7 +97,7 @@ Pastikan kabupaten atau kota yang dipilih sudah tepat (menu Jadwal, Lanjutan, Lo
 
 ## Sebelum dipakai
 
-- Minta ustaz atau pengurus memeriksa teks ayat dan hadits bawaan di menu Renungan
+- Minta ustaz atau pengurus memeriksa teks ayat dan hadits bawaan di menu Renungan, juga tuntunan yang tampil saat azan, iqamah, sholat, dan khutbah. Tuntunan ini bawaan aplikasi dan belum bisa diubah dari HP
 - Cocokkan jadwal sekali dengan jadwal resmi kota setempat
 
 ## Gratis dan terbuka

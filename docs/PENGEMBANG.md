@@ -24,6 +24,7 @@ node dev/server.js
 - Layar TV: http://localhost:8080
 - Tahan Enter 3 detik untuk memunculkan QR, lalu pindai dari HP yang satu Wi-Fi dengan laptop
 - `?panel=1` memunculkan panel uji, misalnya http://localhost:8080/?panel=1
+- Data tersimpan di `dev/data/`. Atur `SHAF_DATA` untuk memakai folder lain, misalnya `SHAF_DATA=/tmp/shaf node dev/server.js`
 
 ## Membuat APK
 
