@@ -11,8 +11,22 @@ android {
         applicationId = "id.shaf.tv"
         minSdk = 21
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        // Di GitHub Actions nomor build dan nama tag dipakai, supaya versi baru selalu lebih tinggi
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+        versionName = System.getenv("GITHUB_REF_NAME")?.takeIf { it.startsWith("v") }?.removePrefix("v") ?: "dev"
+    }
+
+    // Kunci tanda tangan tetap: android/shaf.keystore, dikunci dengan sandi dari rahasia GitHub
+    // SHAF_KEY_PASSWORD. Tanpa sandi itu (misalnya build di laptop) dipakai kunci debug biasa.
+    val keyFile = rootProject.file("shaf.keystore")
+    val keyPass = System.getenv("SHAF_KEY_PASSWORD").orEmpty()
+    if (keyFile.exists() && keyPass.isNotEmpty()) {
+        signingConfigs.getByName("debug") {
+            storeFile = keyFile
+            storePassword = keyPass
+            keyAlias = "shaf"
+            keyPassword = keyPass
+        }
     }
 
     buildTypes {

@@ -21,8 +21,32 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+      - name: Kunci tanda tangan
+        env:
+          SHAF_KEY_PASSWORD: ${{ secrets.SHAF_KEY_PASSWORD }}
+        run: |
+          if [ -z "$SHAF_KEY_PASSWORD" ]; then
+            echo "::warning::Rahasia SHAF_KEY_PASSWORD belum diisi. APK memakai kunci acak, jadi TV akan menolak memasangnya di atas versi lama."
+            exit 0
+          fi
+          if [ -f android/shaf.keystore ]; then exit 0; fi
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::warning::Kunci belum ada. Jalankan build di main sekali untuk membuatnya."
+            exit 0
+          fi
+          # Pertama kali: buat kunci, simpan ke repo dalam keadaan terkunci sandi
+          keytool -genkeypair -keystore android/shaf.keystore -storetype PKCS12 -alias shaf \
+            -keyalg RSA -keysize 2048 -validity 36500 -dname "CN=Shaf, O=Shaf, C=ID" \
+            -storepass:env SHAF_KEY_PASSWORD -keypass:env SHAF_KEY_PASSWORD
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add android/shaf.keystore
+          git commit -m "Kunci tanda tangan APK (terkunci sandi)"
+          git push origin HEAD:main
       - name: Build
         working-directory: android
+        env:
+          SHAF_KEY_PASSWORD: ${{ secrets.SHAF_KEY_PASSWORD }}
         run: gradle assembleDebug --no-daemon
       - name: Rename
         run: cp android/app/build/outputs/apk/debug/app-debug.apk Shaf.apk

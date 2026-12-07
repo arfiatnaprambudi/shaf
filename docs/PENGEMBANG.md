@@ -37,6 +37,17 @@ Folder `web/` otomatis disalin ke dalam APK saat build, jadi cukup ubah file di 
 
 Untuk dibagikan ke masjid lain, buat versi rilis yang ditandatangani: **Build › Generate Signed App Bundle / APK**.
 
+## Kunci tanda tangan
+
+APK dari GitHub Actions ditandatangani kunci tetap `android/shaf.keystore`, supaya versi baru bisa dipasang di atas versi lama tanpa menghapus data di TV.
+
+- File kunci ada di repo, tapi terkunci sandi. Sandinya hanya ada di rahasia GitHub `SHAF_KEY_PASSWORD` (Settings › Secrets and variables › Actions)
+- Kunci dibuat otomatis oleh build pertama di `main` setelah rahasia itu diisi
+- Jangan hapus file kunci dan jangan ganti sandinya. APK dengan kunci lain akan ditolak TV yang sudah memasang Shaf
+- Build di laptop tanpa sandi memakai kunci debug biasa, jadi APK-nya tidak bisa dipasang di atas APK dari Releases
+
+Nomor versi diisi otomatis: `versionCode` dari nomor build, `versionName` dari nama tag (misalnya `v0.5` menjadi `0.5`).
+
 ## Memasang di TV
 
 Cara paling mudah:
